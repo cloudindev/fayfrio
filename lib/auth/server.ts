@@ -13,11 +13,12 @@ function createAuth() {
 
   return betterAuth({
     appName: "FayFrio KPI",
-    baseURL: e.BETTER_AUTH_URL,
+    baseURL: e.BETTER_AUTH_URL.replace(/\/+$/, ""),
     secret: e.BETTER_AUTH_SECRET,
-    trustedOrigins: [e.APP_URL],
+    // Solo el origen (sin ruta ni barra final), que es lo que envía el navegador en `Origin`.
+    trustedOrigins: [new URL(e.APP_URL).origin],
     database: prismaAdapter(db(), { provider: "postgresql" }),
-    // Sin telemetría: ningún dato sale de los servidores de Cloudin.
+    // Sin telemetría de Better Auth.
     telemetry: { enabled: false },
     emailAndPassword: {
       enabled: true,
