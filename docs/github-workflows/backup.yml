@@ -1,0 +1,74 @@
+name: Copia de seguridad de la BD
+
+# Cada noche a las 03:30 UTC: pg_dump de Supabase, cifrado con AES-256 y subido a un bucket
+# S3 compatible en la UE (Supabase Storage). Se borran las copias de más de 30 días.
+# Secretos necesarios (Settings → Secrets and variables → Actions):
+#   BACKUP_DATABASE_URL   pooler de Supabase en modo sesión (puerto 5432)
+#   BACKUP_PASSPHRASE     frase larga para cifrar las copias (guárdala también fuera de GitHub)
+#   BACKUP_S3_ENDPOINT    https://<ref>.storage.supabase.co/storage/v1/s3
+#   BACKUP_S3_REGION      eu-west-1
+#   BACKUP_S3_BUCKET      p. ej. backups (bucket PRIVADO)
+#   BACKUP_S3_ACCESS_KEY_ID / BACKUP_S3_SECRET_ACCESS_KEY
+
+on:
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: postgres:17-alpine
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      AWS_ENDPOINT_URL: ${{ secrets.BACKUP_S3_ENDPOINT }}
+      AWS_REGION: ${{ secrets.BACKUP_S3_REGION }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_S3_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_S3_SECRET_ACCESS_KEY }}
+      BUCKET: ${{ secrets.BACKUP_S3_BUCKET }}
+      RETENTION_DAYS: "30"
+    steps:
+      - name: Herramientas
+        run: apk add --no-cache aws-cli openssl bash coreutils
+      - name: Comprobar secretos
+        shell: bash
+        run: |
+          missing=()
+          for v in DATABASE_URL BACKUP_PASSPHRASE AWS_ENDPOINT_URL AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY BUCKET; do
+            [ -n "${!v}" ] || missing+=("$v")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then echo "::error::Faltan secretos: ${missing[*]}"; exit 1; fi
+      - name: Volcado cifrado y subida
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          name="fayfrio-$(date -u +%Y-%m-%dT%H%M%SZ).dump.enc"
+          # Formato custom (comprimido); solo el esquema public (los datos de la app).
+          pg_dump --dbname="$DATABASE_URL" --format=custom --no-owner --no-privileges --schema=public \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE -out "/tmp/$name"
+          size=$(stat -c %s "/tmp/$name")
+          [ "$size" -gt 1024 ] || { echo "::error::Copia demasiado pequeña ($size bytes)"; exit 1; }
+          aws s3 cp "/tmp/$name" "s3://$BUCKET/db/$name" --only-show-errors
+          rm -f "/tmp/$name"
+          echo "Copia subida: db/$name ($size bytes)"
+      - name: Borrar copias antiguas
+        shell: bash
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d "-${RETENTION_DAYS} days" +%Y-%m-%d)
+          aws s3 ls "s3://$BUCKET/db/" | while read -r day _time _size key; do
+            [ -n "${key:-}" ] || continue
+            if [[ "$day" < "$cutoff" ]]; then
+              aws s3 rm "s3://$BUCKET/db/$key" --only-show-errors && echo "Borrada: $key"
+            fi
+          done

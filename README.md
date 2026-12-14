@@ -31,10 +31,15 @@ Alojamiento: Vercel (funciones en `dub1`, Dublín) + Supabase (PostgreSQL en `eu
 ```bash
 pnpm install                 # instala dependencias y genera el cliente Prisma
 cp .env.example .env         # y rellena los secretos (ver abajo)
-pnpm db:migrate              # aplica las migraciones a la BD de DATABASE_URL
-pnpm db:seed                 # datos iniciales (a partir de la Fase 2)
+pnpm db:local                # (opcional) PostgreSQL 17 local en :54322, sin Docker
+pnpm db:deploy               # aplica las migraciones a la BD de DATABASE_URL
+SEED_DEMO=1 pnpm db:seed     # configuración, camiones, choferes, un usuario por rol y partes de demo
 pnpm dev                     # http://localhost:3000
 ```
+
+El seed escribe las contraseñas de los usuarios en `.credenciales-<host>.txt` (ignorado por git).
+Usuarios: `admin@fayfrio.local` (debe activar 2FA al entrar), `trafico@fayfrio.local` y
+`chofer1@fayfrio.local`. Con `INTEGRATIONS_MODE=mock` la sincronización genera datos simulados.
 
 Secretos para `.env`:
 
@@ -60,16 +65,29 @@ openssl rand -base64 32      # ENCRYPTION_KEY (exactamente 32 bytes)
 - Para crear migraciones sin tocar la BD de producción, usa un proyecto de Supabase de desarrollo o
   un PostgreSQL local (`prisma migrate dev` necesita crear una BD temporal).
 
-## Despliegue en Vercel
+## Despliegue
 
-1. Importa el repo `cloudindev/fayfrio` en Vercel. Framework: Next.js. La región `dub1` viene en
-   `vercel.json`.
-2. Define las variables de `.env.example` en Project Settings → Environment Variables. `APP_URL` y
-   `BETTER_AUTH_URL` = la URL de producción.
-3. El build ejecuta `pnpm vercel-build` (`scripts/vercel-build.mjs`): en **producción** aplica
-   `prisma migrate deploy` (necesita `DIRECT_URL`) y luego compila. En **previews** no migra.
-4. Vercel no tiene disco persistente: las fotos de incidencias irán a Supabase Storage (compatible
-   con S3, `STORAGE_DRIVER=s3`).
+Ver [docs/despliegue.md](docs/despliegue.md) (Vercel + Supabase, cron, seed de producción),
+[docs/copias-de-seguridad.md](docs/copias-de-seguridad.md) y la
+[lista de puesta en marcha](docs/puesta-en-marcha.md). En resumen: cada push a `main` despliega en
+Vercel, que aplica las migraciones en producción; Vercel Cron sincroniza cada noche a las 02:00 de
+Madrid; GitHub Actions ejecuta la CI y la copia de seguridad nocturna cifrada.
+
+## Funcionalidad
+
+| Rol             | Qué puede hacer                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Administrador   | Todo: importes y reglas (versionados), choferes, camiones, usuarios, integraciones, ajustes, cierre y reapertura de meses, exportación, auditoría |
+| Jefe de tráfico | Panel del día, partes diarios (KPIs manuales, correcciones con motivo, fotos), hojas mensuales, liquidaciones (lectura), sincronizar              |
+| Chofer          | «Mi mes» (solo su propio mes, en lectura), si el administrador lo activa                                                                          |
+
+- **Hoy**: estado de cada chofer (completo, por revisar, incidencias, sin sincronizar).
+- **Parte diario**: datos automáticos editables con motivo (la sincronización ya no los pisa),
+  valoración de los 6 KPIs manuales con botones grandes, vista previa del importe en vivo.
+- **Hoja mensual**: KPIs × días como la hoja de FayFrio, con el motivo de cada celda; ajustes
+  (golpe, rotura, reiteración automática, infracciones, sanciones de varios meses, material pendiente).
+- **Liquidaciones**: cierre del mes (congela importes), reapertura con motivo, Excel y PDF.
+- **Auditoría**: cada cambio manual y de configuración, con valor anterior y nuevo, exportable a CSV.
 
 ## Scripts
 
@@ -87,26 +105,36 @@ openssl rand -base64 32      # ENCRYPTION_KEY (exactamente 32 bytes)
 | `pnpm db:deploy`     | Aplica migraciones pendientes (producción)                       |
 | `pnpm db:seed`       | Carga datos iniciales                                            |
 | `pnpm db:studio`     | Prisma Studio                                                    |
+| `pnpm db:local`      | PostgreSQL 17 local (embedded-postgres) en el puerto 54322       |
 
-La primera vez que ejecutes los E2E: `pnpm exec playwright install chromium`.
+Los E2E usan su propia BD (`E2E_DATABASE_URL`, por defecto `fayfrio_e2e` en el PostgreSQL local):
+la vacían, la migran y la siembran en cada ejecución. La primera vez:
+`pnpm exec playwright install chromium`. Cubren el login con 2FA, permisos por rol, el parte diario
+(escritorio y 375 px), el cierre de mes con exportación y reapertura, y el cambio de importes.
 
 ## Estructura
 
 ```
-app/                    Rutas (App Router). api/auth (Better Auth), api/health (monitorización)
-components/ui/          Componentes shadcn/ui
+app/(auth)/             Login y segundo factor
+app/(staff)/            Oficina: hoy, partes, choferes, liquidaciones, sincronizaciones, configuración, auditoría
+app/(driver)/           «Mi mes» del chofer
+app/api/                auth, health, cron/sync, export, uploads/files (fotos), audit/export
+components/             UI de la app (components/ui = shadcn/ui)
 lib/env.ts              Variables de entorno validadas con Zod
 lib/db.ts               Cliente Prisma único (lib/db-config.ts: TLS con la CA de Supabase)
 lib/auth/               Better Auth: servidor, cliente y roles/permisos
 lib/format.ts           Formato es-ES de importes (céntimos → "1.234,56 €") y fechas
-lib/kpi-engine/         Motor de cálculo puro (Fase 1)
-lib/integrations/       Adaptadores OptimoRoute y Sesame (Fase 4)
+lib/kpi-engine/         Motor de cálculo puro (sin BD ni fechas del sistema)
+lib/server/             Servicios de servidor (partes, meses, ajustes, sync…) con auditoría
+lib/integrations/       Clientes OptimoRoute y Sesame (reales y simulados)
+lib/export/             Excel y PDF de la liquidación
 lib/generated/          Cliente Prisma generado (no versionado)
 prisma/                 Esquema, migraciones y seed
 scripts/                Build de Vercel
 e2e/                    Tests Playwright
 tests/fixtures/         Datos de referencia (hoja de pagos de ejemplo)
-docs/                   Documentación (pendientes, despliegue)
+docs/                   Pendientes, despliegue, copias, puesta en marcha, APIs
+docs/github-workflows/  CI y copia nocturna (pendientes de mover a .github/workflows)
 ```
 
 ## Seguridad y privacidad

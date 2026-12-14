@@ -38,14 +38,23 @@ nueva de la configuración, con su mes de vigencia.
 
 ## Integraciones
 
-| #   | Dato                            | Qué hacemos                                                                                                     | Por qué                                                   |
-| --- | ------------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| 21  | Hora de fin planificada         | **Estimada**: hora prevista de la última entrega + minutos de servicio configurables. Se puede corregir a mano. | OptimoRoute no tiene un campo de fin de ruta planificado. |
-| 22  | Motivo de entrega no completada | Se usa la nota del formulario de entrega (`form.note`).                                                         | No hay un campo de motivo estructurado.                   |
-| 23  | Zona y tipo de tránsito         | Vienen de la **zona y el tránsito por defecto del chofer**, editables en el parte.                              | OptimoRoute no los informa en las rutas.                  |
-| 24  | Minutos de carga                | Desde el fichaje de entrada (Sesame) hasta la hora prevista de la primera entrega menos su tiempo de viaje.     | Es la mejor aproximación con los datos disponibles.       |
-| 25  | Fin real                        | La salida de Sesame (último fichaje del día). Si no la hay, el último pedido completado en OptimoRoute.         | —                                                         |
-| 26  | Horas extra                     | Sesame: horas trabajadas − horas previstas del día, si es positivo.                                             | —                                                         |
+| #   | Dato                                              | Qué hacemos                                                                                                                        | Por qué                                                                                                                                                    |
+| --- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 21  | Hora de fin planificada                           | **Estimada**: hora prevista de la última entrega + minutos de servicio configurables. Se puede corregir a mano.                    | OptimoRoute no tiene un campo de fin de ruta planificado.                                                                                                  |
+| 22  | Motivo de entrega no completada                   | Se usa la nota del formulario de entrega (`form.note`).                                                                            | No hay un campo de motivo estructurado.                                                                                                                    |
+| 23  | Zona y tipo de tránsito                           | Vienen de la **zona y el tránsito por defecto del chofer**, editables en el parte.                                                 | OptimoRoute no los informa en las rutas.                                                                                                                   |
+| 24  | Minutos de carga, exceso en plataforma y descarga | **Los introduce el jefe de tráfico** en el parte (no se sincronizan).                                                              | Ni OptimoRoute ni Sesame dan la hora de inicio de carga ni la salida de plataforma. Si FayFrio registra esas horas en algún sistema, se puede automatizar. |
+| 25  | Fin real                                          | **El último pedido completado** en OptimoRoute (`endTime`). Se puede corregir a mano.                                              | Alternativa a valorar: la salida de Sesame (último fichaje del día).                                                                                       |
+| 26  | Horas extra y día trabajado                       | Sesame (`reports/worked-hours`): horas trabajadas − previstas del día, si es positivo. Con fichajes, el día cuenta como trabajado. | Hay que confirmar que Sesame tiene bien configurados los horarios previstos de cada chofer.                                                                |
+
+## Funcionalidad y puesta en marcha
+
+| #   | Tema                         | Situación                                                                                                                                                                             |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 28  | Vista «Mi mes» para choferes | Hecha, pero **desactivada** hasta que FayFrio lo apruebe (Configuración → Opciones). Solo lectura y solo su propio mes.                                                               |
+| 29  | Mapeo de choferes y camiones | Cada chofer necesita su ID de OptimoRoute (`driverSerial` o ID externo) y de Sesame (UUID del empleado). Los camiones se cruzan por matrícula o por el ID de vehículo de OptimoRoute. |
+| 30  | Fotos de incidencias         | En Vercel no hay disco: hasta configurar `STORAGE_DRIVER=s3` (Supabase Storage) la subida de fotos queda desactivada.                                                                 |
+| 31  | Sincronización nocturna      | Vercel Cron a las 00:00 y 01:00 UTC; solo se ejecuta la que cae a las 02:00 de Madrid. Requiere un plan de Vercel que permita más de un cron diario (Pro).                            |
 
 ## Alojamiento
 

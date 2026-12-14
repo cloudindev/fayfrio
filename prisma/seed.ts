@@ -1,7 +1,7 @@
 /**
  * Seed idempotente:
  *  - Configuración de importes por defecto (la de la hoja de FayFrio), si no hay ninguna.
- *  - 3 camiones y 5 choferes de ejemplo, si no hay choferes.
+ *  - 3 camiones y 5 choferes de ejemplo, si no hay choferes (se omite con SEED_CATALOG=0).
  *  - Un usuario por rol (ADMIN, TRAFFIC_MANAGER, DRIVER) con contraseña aleatoria, si no existen.
  *    Las contraseñas se escriben en .credenciales-<host>.txt (ignorado por git, permisos 600).
  *  - Con SEED_DEMO=1: partes de ejemplo del mes anterior y del actual (hasta ayer).
@@ -229,7 +229,8 @@ async function seedDemo() {
 
 async function main() {
   await seedConfig();
-  await seedCatalog();
+  // SEED_CATALOG=0 (producción): sin camiones ni choferes de ejemplo, se dan de alta los reales.
+  if (process.env.SEED_CATALOG !== "0") await seedCatalog();
   const creds = await seedUsers();
   if (process.env.SEED_DEMO === "1") await seedDemo();
   // Con SEED_PASSWORD (E2E) la contraseña ya es conocida: no se escribe fichero.
