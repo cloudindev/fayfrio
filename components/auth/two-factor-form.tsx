@@ -42,7 +42,9 @@ export function TwoFactorForm({ next }: { next: string | null }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Verificación en dos pasos</CardTitle>
+        <CardTitle className="text-lg">
+          <h1>Verificación en dos pasos</h1>
+        </CardTitle>
         <CardDescription>
           {useBackup
             ? "Introduce uno de tus códigos de recuperación."

@@ -40,7 +40,10 @@ function createAuth() {
       cookieCache: { enabled: true, maxAge: 5 * 60 },
     },
     rateLimit: {
-      enabled: true,
+      // Solo los E2E (servidor de desarrollo) pueden desactivarlo; en producción siempre está activo.
+      enabled: !(
+        process.env.NODE_ENV !== "production" && process.env.E2E_DISABLE_RATE_LIMIT === "1"
+      ),
       storage: "database",
       window: 60,
       max: 100,

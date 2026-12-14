@@ -47,7 +47,9 @@ export function LoginForm({ next }: { next: string | null }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Entrar</CardTitle>
+        <CardTitle className="text-lg">
+          <h1>Entrar</h1>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="space-y-4" noValidate>

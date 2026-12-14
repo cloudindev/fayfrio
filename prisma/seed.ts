@@ -232,7 +232,8 @@ async function main() {
   await seedCatalog();
   const creds = await seedUsers();
   if (process.env.SEED_DEMO === "1") await seedDemo();
-  if (creds.length > 0) {
+  // Con SEED_PASSWORD (E2E) la contraseña ya es conocida: no se escribe fichero.
+  if (creds.length > 0 && !process.env.SEED_PASSWORD) {
     const host = new URL(url!).hostname.replace(/[^a-z0-9.-]/gi, "_");
     const file = `.credenciales-${host}.txt`;
     writeFileSync(
