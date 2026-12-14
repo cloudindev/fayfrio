@@ -39,3 +39,20 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+!.env.example
+
+# prisma (cliente generado en postinstall)
+/lib/generated/
+
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/e2e/.auth/
+
+# almacenamiento local de ficheros en desarrollo
+/storage/
+
+# backups locales
+/backups/

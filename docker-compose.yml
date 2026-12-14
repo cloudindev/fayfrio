@@ -1,0 +1,65 @@
+# Entorno completo en local / staging: MySQL 8 + migraciones + app.
+# Uso: cp .env.example .env  (y rellenar secretos)  →  docker compose up -d --build
+# La versión de producción (backup diario, sin puertos de BD expuestos) llega en la Fase 6.
+
+name: fayfrio
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-fayfrio}
+      MYSQL_USER: ${MYSQL_USER:-fayfrio}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Define MYSQL_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Define MYSQL_ROOT_PASSWORD en .env}
+      TZ: Europe/Madrid
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    env_file: .env
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER:-fayfrio}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:-fayfrio}?allowPublicKeyRetrieval=true
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: mysql://${MYSQL_USER:-fayfrio}:${MYSQL_PASSWORD}@db:3306/${MYSQL_DATABASE:-fayfrio}?allowPublicKeyRetrieval=true
+      STORAGE_LOCAL_DIR: /app/storage
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    volumes:
+      - app-storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  mysql-data:
+  app-storage:

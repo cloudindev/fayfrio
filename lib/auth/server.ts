@@ -1,0 +1,76 @@
+import "server-only";
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { nextCookies } from "better-auth/next-js";
+import { admin, twoFactor } from "better-auth/plugins";
+import { db } from "@/lib/db";
+import { env } from "@/lib/env";
+import { ac, roles } from "@/lib/auth/roles";
+
+function createAuth() {
+  const e = env();
+  const isProd = e.NODE_ENV === "production";
+
+  return betterAuth({
+    appName: "FayFrio KPI",
+    baseURL: e.BETTER_AUTH_URL,
+    secret: e.BETTER_AUTH_SECRET,
+    trustedOrigins: [e.APP_URL],
+    database: prismaAdapter(db(), { provider: "mysql" }),
+    // Sin telemetría: ningún dato sale de los servidores de Cloudin.
+    telemetry: { enabled: false },
+    emailAndPassword: {
+      enabled: true,
+      // App privada: las cuentas las crea un administrador.
+      disableSignUp: true,
+      minPasswordLength: 10,
+    },
+    session: {
+      expiresIn: 60 * 60 * 24 * 7, // 7 días
+      updateAge: 60 * 60 * 24, // renueva una vez al día
+    },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      window: 60,
+      max: 100,
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+        "/two-factor/verify-totp": { window: 60, max: 5 },
+        "/two-factor/verify-backup-code": { window: 60, max: 5 },
+      },
+    },
+    advanced: {
+      useSecureCookies: isProd,
+      defaultCookieAttributes: {
+        httpOnly: true,
+        secure: isProd,
+        sameSite: "lax",
+      },
+    },
+    plugins: [
+      admin({
+        ac,
+        roles,
+        adminRoles: ["ADMIN"],
+        defaultRole: "DRIVER",
+      }),
+      twoFactor({
+        issuer: "FayFrio KPI",
+      }),
+      // Debe ir el último: propaga las cookies en Server Actions.
+      nextCookies(),
+    ],
+  });
+}
+
+type Auth = ReturnType<typeof createAuth>;
+const globalForAuth = globalThis as unknown as { auth?: Auth };
+
+/** Instancia de Better Auth (perezosa: no se crea hasta la primera petición). */
+export function auth(): Auth {
+  if (!globalForAuth.auth) {
+    globalForAuth.auth = createAuth();
+  }
+  return globalForAuth.auth;
+}
