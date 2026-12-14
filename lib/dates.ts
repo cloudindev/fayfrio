@@ -114,3 +114,22 @@ const shortWeekday = new Intl.DateTimeFormat("es-ES", { weekday: "short", timeZo
 export function weekdayShort(date: IsoDate): string {
   return shortWeekday.format(isoToDbDate(date)).slice(0, 2);
 }
+
+/** Minutos de un instante respecto a las 00:00 (hora de Madrid) del día `date` (pueden pasar de 1440). */
+export function minutesInMadrid(instant: Date, date: IsoDate): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(instant);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "0";
+  const local = `${get("year")}-${get("month")}-${get("day")}`;
+  const days = Math.round(
+    (Date.parse(`${local}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`)) / 86_400_000,
+  );
+  return days * 1440 + Number(get("hour")) * 60 + Number(get("minute"));
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { DateNav } from "@/components/app/date-nav";
 import { DAY_STATUS, DayStatusBadge } from "@/components/app/day-status-badge";
 import { EmptyState } from "@/components/app/empty-state";
+import { SyncNowButton } from "@/components/sync/sync-now-button";
 import { Money } from "@/components/app/money";
 import { PageHeader } from "@/components/app/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -39,7 +40,12 @@ export default async function TodayPage({
       <PageHeader
         title="Panel del día"
         description={upperFirst(dayLabel(date))}
-        actions={<DateNav date={date} max={today} />}
+        actions={
+          <>
+            {can(user, { sync: ["run"] }) && !closed && <SyncNowButton date={date} />}
+            <DateNav date={date} max={today} />
+          </>
+        }
       />
 
       <div className="space-y-3">

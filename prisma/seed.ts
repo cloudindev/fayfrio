@@ -83,7 +83,14 @@ async function seedCatalog() {
       defaultTransit: "CITY",
     },
   ] as const;
-  for (const d of drivers) await prisma.driver.create({ data: { ...d } });
+  // IDs de ejemplo para el modo simulado de las integraciones: sustitúyelos por los reales.
+  let n = 1;
+  for (const d of drivers) {
+    await prisma.driver.create({
+      data: { ...d, optimorouteDriverId: `DEMO-${n}`, sesameEmployeeId: `demo-sesame-${n}` },
+    });
+    n++;
+  }
   console.info("✓ 3 camiones y 5 choferes de ejemplo");
 }
 
