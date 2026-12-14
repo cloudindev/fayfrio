@@ -38,7 +38,7 @@ pnpm dev                     # http://localhost:3000
 ```
 
 El seed escribe las contraseñas de los usuarios en `.credenciales-<host>.txt` (ignorado por git).
-Usuarios: `admin@fayfrio.local` (debe activar 2FA al entrar), `trafico@fayfrio.local` y
+Usuarios: `admin@fayfrio.local`, `trafico@fayfrio.local` y
 `chofer1@fayfrio.local`. Con `INTEGRATIONS_MODE=mock` la sincronización genera datos simulados.
 
 Secretos para `.env`:
@@ -139,7 +139,7 @@ docs/github-workflows/  CI y copia nocturna (pendientes de mover a .github/workf
 
 ## Seguridad y privacidad
 
-- **Sin registro público**: las cuentas las crea un administrador. 2FA TOTP obligatorio para ADMIN.
+- **Sin registro público**: las cuentas las crea un administrador. 2FA TOTP opcional para cualquier usuario (Cuenta → Seguridad).
 - **Sesiones** en cookies `httpOnly`, `secure` (en producción) y `sameSite=lax`.
 - **CSRF**: Better Auth rechaza peticiones con un `Origin` que no sea `APP_URL`, y Next.js
   comprueba el origen en las Server Actions.

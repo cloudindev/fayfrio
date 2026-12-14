@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can, homePathFor, needsTwoFactorSetup } from "@/lib/auth/permissions";
+import { can, homePathFor } from "@/lib/auth/permissions";
 
 describe("matriz de permisos", () => {
   const admin = { role: "ADMIN" as const };
@@ -32,12 +32,9 @@ describe("matriz de permisos", () => {
     expect(can(driver, { settlement: ["read"] })).toBe(false);
   });
 
-  it("2FA obligatorio para administradores", () => {
-    expect(needsTwoFactorSetup({ role: "ADMIN", twoFactorEnabled: false })).toBe(true);
-    expect(needsTwoFactorSetup({ role: "ADMIN", twoFactorEnabled: true })).toBe(false);
-    expect(needsTwoFactorSetup({ role: "TRAFFIC_MANAGER", twoFactorEnabled: false })).toBe(false);
-    expect(homePathFor({ role: "ADMIN", twoFactorEnabled: false })).toBe("/cuenta/seguridad");
-    expect(homePathFor({ role: "ADMIN", twoFactorEnabled: true })).toBe("/hoy");
-    expect(homePathFor({ role: "DRIVER", twoFactorEnabled: false })).toBe("/mi-mes");
+  it("página de inicio según el rol (2FA opcional, nunca bloquea)", () => {
+    expect(homePathFor({ role: "ADMIN" })).toBe("/hoy");
+    expect(homePathFor({ role: "TRAFFIC_MANAGER" })).toBe("/hoy");
+    expect(homePathFor({ role: "DRIVER" })).toBe("/mi-mes");
   });
 });

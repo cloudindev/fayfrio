@@ -38,13 +38,9 @@ export async function middleware(request: NextRequest) {
     secret: process.env.BETTER_AUTH_SECRET,
     isSecure: process.env.NODE_ENV === "production",
   });
-  const user = cache?.user as
-    { role?: string | null; twoFactorEnabled?: boolean | null } | undefined;
+  const user = cache?.user as { role?: string | null } | undefined;
   if (!user || pathname.startsWith("/api/")) return NextResponse.next();
 
-  if (user.role === "ADMIN" && !user.twoFactorEnabled && !pathname.startsWith("/cuenta")) {
-    return NextResponse.redirect(new URL("/cuenta/seguridad", request.url));
-  }
   if (user.role === "DRIVER" && matches(pathname, STAFF)) {
     return NextResponse.redirect(new URL("/mi-mes", request.url));
   }

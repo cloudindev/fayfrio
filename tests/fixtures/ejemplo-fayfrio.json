@@ -1,0 +1,77 @@
+{
+  "fuente": "Hoja «Indicadores de calidad puesto de trabajo (chofer) KPIs» enviada por FayFrio (captura del 14/12/2026). La hoja no indica el mes; agosto de 2026 tiene el mismo calendario (31 días, el día 1 es sábado).",
+  "mes": "2026-08",
+  "supuestos": [
+    "Tipo de camión y tránsito en ciudad salen a 2,86 €/día en la hoja. 60 € ÷ 21 truncado da 2,85 €, así que el importe mensual equivalente es 60,06 € (6006 céntimos).",
+    "La hoja no tiene columna de «Cuidado del material»: ese KPI se desactiva.",
+    "Las celdas vacías de carga/descarga, fin de jornada y horas extra se tratan como «sin dato» (0 €).",
+    "Fin de jornada: los días con 4,76 € terminan en hora. El día 29 (sábado) tiene −199,92 € = 42 tramos × 4,76 €: equivale a 630′ (10:30 h) de desviación respecto a una hora planificada vacía (00:00) y a una penalización de 4,76 € por tramo, no la de 1,19 € del encargo."
+  ],
+  "config": {
+    "kpis": {
+      "TRUCK_TYPE": { "amountsByPallets": { "15": 6006 } },
+      "MATERIAL_CARE": { "enabled": false },
+      "END_OF_DAY": { "penaltyPerBlockCents": 476 }
+    }
+  },
+  "diaNormal": {
+    "worked": true,
+    "truckPallets": 15,
+    "deliveries": 12,
+    "pendingDeliveries": 0,
+    "justifiedPendingDeliveries": 0,
+    "transitType": "CITY",
+    "zone": "ORIENTE",
+    "loadingMinutes": null,
+    "platformExcessMinutes": null,
+    "unloadingMinutes": null,
+    "plannedEndMinutes": null,
+    "actualEndMinutes": null,
+    "overtimeMinutes": null,
+    "manual": {
+      "TRUCK_CARE": { "status": "OK", "incidents": 0 },
+      "APPS": { "status": "OK", "incidents": 0 },
+      "GOODS_INCIDENTS": { "status": "OK", "incidents": 0 },
+      "CUSTOMER_INCIDENTS": { "status": "OK", "incidents": 0 },
+      "PERSONAL_APPEARANCE": { "status": "OK", "incidents": 0 }
+    }
+  },
+  "diasTrabajados": [3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 17, 18, 19, 20, 21, 24, 25, 26, 27, 28, 31],
+  "diasFinEnHora": [4, 7, 11, 13, 18, 25, 27],
+  "finEnHora": { "plannedEndMinutes": 1080, "actualEndMinutes": 1080 },
+  "dia29": {
+    "worked": true,
+    "truckPallets": null,
+    "deliveries": null,
+    "pendingDeliveries": null,
+    "justifiedPendingDeliveries": null,
+    "transitType": null,
+    "zone": null,
+    "loadingMinutes": null,
+    "platformExcessMinutes": null,
+    "unloadingMinutes": null,
+    "plannedEndMinutes": 0,
+    "actualEndMinutes": 630,
+    "overtimeMinutes": null,
+    "manual": {}
+  },
+  "esperado": {
+    "totalCents": 27272,
+    "columnas": {
+      "TRUCK_TYPE": 6006,
+      "DELIVERIES": 4998,
+      "TRUCK_CARE": 4998,
+      "APPS": 2982,
+      "TRANSIT": 6006,
+      "LOADING": 0,
+      "GOODS_INCIDENTS": 2982,
+      "CUSTOMER_INCIDENTS": 2982,
+      "MATERIAL_CARE": 0,
+      "PERSONAL_APPEARANCE": 2982,
+      "END_OF_DAY": -16660,
+      "ZONE": 9996,
+      "OVERTIME": 0
+    },
+    "dia29Cents": -19992
+  }
+}

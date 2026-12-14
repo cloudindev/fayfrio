@@ -13,7 +13,7 @@
 
 - [ ] Ejecutar el seed de producción (`SEED_CATALOG=0`, ver [despliegue.md](despliegue.md)) con
       los emails reales del administrador y del jefe de tráfico.
-- [ ] El administrador entra, **activa 2FA** y guarda los códigos de recuperación.
+- [ ] (Recomendado) El administrador activa 2FA en Cuenta → Seguridad y guarda los códigos de recuperación.
 - [ ] Revisar **Configuración → Importes y reglas** con FayFrio, sobre todo los puntos ⚠️ de
       [pendientes.md](pendientes.md).
 - [ ] Dar de alta los **camiones** (matrícula, palés e ID de vehículo en OptimoRoute).
@@ -38,7 +38,8 @@
 
 ## Validación final
 
-- [ ] Recibir el **fichero de ejemplo de la hoja de pagos** y activar el test de 272,72 €.
+- [ ] Confirmar con FayFrio los puntos 7 y 32–34 de `docs/pendientes.md` (diferencias entre la hoja
+      de ejemplo de 272,72 € y la configuración por defecto).
 - [ ] Mes en paralelo: rellenar un mes en la app y en la hoja actual, y comparar las liquidaciones
       antes de cerrar el primer mes real.
 - [ ] Monitor externo (p. ej. UptimeRobot) sobre `/api/health`.

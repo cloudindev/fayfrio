@@ -60,7 +60,7 @@ SEED_ADMIN_EMAIL=admin@empresa.es SEED_TRAFFIC_EMAIL=trafico@empresa.es pnpm db:
 
 Crea la configuración de importes por defecto y los usuarios administrador y jefe de tráfico. Las
 contraseñas aleatorias quedan en `.credenciales-<host>.txt` (fuera de git). Entrégalas por un canal
-seguro y borra el fichero. El administrador tendrá que activar 2FA al entrar.
+seguro y borra el fichero.
 
 ## 4. GitHub Actions (activar: ver docs/github-workflows/README.md)
 

@@ -12,7 +12,7 @@ nueva de la configuración, con su mes de vigencia.
 | 4   | Exceso en plataforma de salida (−1,19 €): ¿por cada tramo de 15′ o una vez al día?                 | **Por tramo de 15′ iniciado.** El exceso es el dato de plataforma si existe; si no, los minutos de carga por encima de 60′.                                                                                                    | KPI de carga                     |
 | 5   | "Carga en menos de 60′": ¿60′ justos cumplen?                                                      | **No**: tiene que ser estrictamente menos de 60′. Con 60′ justos no suma, pero tampoco hay exceso que penalizar.                                                                                                               | Minutos máximos de carga         |
 | 6   | Fin de jornada ±1,19 € por cada 15′ de desviación.                                                 | **La desviación resta en los dos sentidos** (retraso y adelanto). Alternativa: solo el retraso (`LATE_ONLY`).                                                                                                                  | Fin de jornada                   |
-| 7   | El ejemplo de FayFrio muestra −199,92 € el día 29, que no encaja con la regla.                     | Sin resolver. 199,92 € = 168 × 1,19 € (42 h de desviación) = 84 × 2,38 € (21 h de horas extra). Parece un error de la hoja o un dato horario mal registrado. Necesitamos la hoja para comprobarlo.                             | —                                |
+| 7   | El ejemplo de FayFrio muestra −199,92 € el día 29 (sábado), que no encaja con la regla.            | Sin confirmar. 199,92 € = 42 × 4,76 €: cuadra con **630′ (10:30 h) de desviación** contra una hora planificada vacía y **4,76 € por tramo** (no 1,19 €). Parece una fórmula sobre una celda vacía. Ver el test de referencia.  | Fin de jornada                   |
 | 8   | "Por cada 15′": ¿tramos iniciados o completos? ¿Hay tolerancia?                                    | **Tramos iniciados** (16′ = 2 tramos), **tolerancia 0′**.                                                                                                                                                                      | Redondeo de tramos y tolerancias |
 | 9   | Un KPI que no se cumple y además tiene penalización: ¿se pierde el importe del día y además resta? | **Sí.** No suma el importe del día y la celda muestra la penalización en negativo (p. ej. −2,38 €).                                                                                                                            | — (regla del motor)              |
 | 10  | KPI manual que el jefe de tráfico aún no ha valorado.                                              | **Pendiente**: no suma hasta que se valore, y el panel lo avisa. Alternativa: contarlo como OK.                                                                                                                                | Manuales sin valorar             |
@@ -29,12 +29,18 @@ nueva de la configuración, con su mes de vigencia.
 
 ## Test de referencia (272,72 €)
 
-`lib/kpi-engine/__tests__/month.test.ts` tiene el test del mes de ejemplo de FayFrio marcado como
-`todo`, porque **falta el fichero de ejemplo (hoja de pagos)**. Cuando llegue:
+`lib/kpi-engine/__tests__/month.test.ts` reproduce la hoja de ejemplo de FayFrio con el fixture
+`tests/fixtures/ejemplo-fayfrio.json` y comprueba el total (**27272 céntimos**), el total de cada
+columna y los importes diarios. Para que cuadre, el fixture cambia tres valores de la configuración
+por defecto. **Hay que confirmarlos con FayFrio antes del primer cierre real:**
 
-1. Convertirlo en `tests/fixtures/ejemplo-fayfrio.json`.
-2. Activar el test, que debe devolver exactamente `27272` céntimos.
-3. Revisar el punto 7 (día 29).
+| #   | Diferencia en la hoja                                                                                                                                     | Configuración por defecto (la que usa la app)  | Configuración del fixture                                        |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------- |
+| 32  | Tipo de camión y tránsito en ciudad: **2,86 €/día**. Con 60 € ÷ 21 truncado salen 2,85 €; la hoja trunca el resto de importes (30 € → 1,42 €, no 1,43 €). | Camión de 15 palés = 60 €/mes → 2,85 €/día.    | Camión de 15 palés = 60,06 €/mes → 2,86 €/día.                   |
+| 33  | La hoja **no tiene columna de «Cuidado del material»**.                                                                                                   | KPI activo (30 €/mes).                         | KPI desactivado.                                                 |
+| 34  | Fin de jornada: el día 29 resta 42 × 4,76 € (punto 7). Los días sin 4,76 € no restan nada.                                                                | −1,19 € por tramo de 15′ en cualquier sentido. | −4,76 € por tramo; los días en blanco se tratan como «sin dato». |
+
+Las celdas vacías de carga/descarga y horas extra (0 € todo el mes) también se tratan como «sin dato».
 
 ## Integraciones
 

@@ -21,13 +21,7 @@ export function can(user: Pick<SessionUser, "role">, permission: Permission): bo
   return role.authorize(permission).success;
 }
 
-/** Los administradores deben tener 2FA activo para usar la app. */
-export function needsTwoFactorSetup(user: Pick<SessionUser, "role" | "twoFactorEnabled">): boolean {
-  return user.role === "ADMIN" && !user.twoFactorEnabled;
-}
-
 /** Página de inicio según el rol. */
-export function homePathFor(user: Pick<SessionUser, "role" | "twoFactorEnabled">): string {
-  if (needsTwoFactorSetup(user)) return "/cuenta/seguridad";
+export function homePathFor(user: Pick<SessionUser, "role">): string {
   return user.role === "DRIVER" ? "/mi-mes" : "/hoy";
 }

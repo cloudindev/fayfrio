@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { needsTwoFactorSetup } from "@/lib/auth/permissions";
 import { toCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
@@ -13,7 +12,7 @@ const MAX_ROWS = 50_000;
 export async function GET(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  if (needsTwoFactorSetup(user) || !can(user, { audit: ["export"] })) {
+  if (!can(user, { audit: ["export"] })) {
     return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
   }
   const params = Object.fromEntries(new URL(request.url).searchParams);

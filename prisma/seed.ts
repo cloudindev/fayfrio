@@ -243,7 +243,7 @@ async function main() {
       { mode: 0o600, flag: "a" },
     );
     console.info(
-      `→ Contraseñas guardadas en ${file} (no se sube a git). El admin debe activar 2FA al entrar.`,
+      `→ Contraseñas guardadas en ${file} (no se sube a git).`,
     );
   }
 }

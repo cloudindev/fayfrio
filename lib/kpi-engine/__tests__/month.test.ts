@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { monthDates } from "../calendar";
+import { parseKpiConfig } from "../config";
 import { computeMonth } from "../month";
+import type { DayInput, KpiKey } from "../types";
 import { PERFECT_DAY_CENTS, config, makeDay } from "./helpers";
 
 const workdays = (month: string, count: number) =>
@@ -118,8 +121,75 @@ describe("computeMonth", () => {
   it("un mes sin días da 0 €", () => {
     expect(computeMonth({ ...base, days: [] }, config()).totalCents).toBe(0);
   });
+});
 
-  // Test de referencia obligatorio: el mes de ejemplo de FayFrio debe dar 27272 céntimos.
-  // Pendiente del fichero de ejemplo (hoja de pagos) → tests/fixtures/. Ver docs/pendientes.md.
-  it.todo("mes de ejemplo de FayFrio = 272,72 € (falta el fixture de la hoja de pagos)");
+// Test de referencia obligatorio: la hoja de ejemplo de FayFrio suma 272,72 €.
+// Fixture y supuestos en tests/fixtures/ejemplo-fayfrio.json (ver docs/pendientes.md).
+describe("hoja de ejemplo de FayFrio", () => {
+  type Fixture = {
+    mes: string;
+    config: Record<string, unknown>;
+    diaNormal: Omit<DayInput, "date">;
+    diasTrabajados: number[];
+    diasFinEnHora: number[];
+    finEnHora: Pick<DayInput, "plannedEndMinutes" | "actualEndMinutes">;
+    dia29: Omit<DayInput, "date">;
+    esperado: { totalCents: number; columnas: Record<KpiKey, number>; dia29Cents: number };
+  };
+  const fx = JSON.parse(
+    readFileSync(new URL("../../../tests/fixtures/ejemplo-fayfrio.json", import.meta.url), "utf8"),
+  ) as Fixture;
+
+  const merge = (target: Record<string, unknown>, patch: Record<string, unknown>) => {
+    for (const [k, v] of Object.entries(patch)) {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        merge(target[k] as Record<string, unknown>, v as Record<string, unknown>);
+      } else target[k] = v;
+    }
+  };
+  // La config del fixture pasa la misma validación que la que guarda el administrador.
+  const cfg = parseKpiConfig(
+    config((c) => merge(c as unknown as Record<string, unknown>, fx.config)),
+  );
+
+  const date = (d: number) => `${fx.mes}-${String(d).padStart(2, "0")}`;
+  const days: DayInput[] = monthDates(fx.mes).map((iso) => {
+    const d = Number(iso.slice(8));
+    if (d === 29) return { ...structuredClone(fx.dia29), date: iso };
+    if (!fx.diasTrabajados.includes(d)) {
+      return { ...structuredClone(fx.diaNormal), date: iso, worked: false };
+    }
+    return {
+      ...structuredClone(fx.diaNormal),
+      ...(fx.diasFinEnHora.includes(d) ? fx.finEnHora : {}),
+      date: iso,
+    };
+  });
+  const result = computeMonth({ month: fx.mes, days, adjustments: [], history: [] }, cfg);
+
+  it("total del mes = 272,72 €", () => {
+    expect(result.divisor).toBe(21);
+    expect(result.totalCents).toBe(fx.esperado.totalCents);
+    expect(result.totalCents).toBe(27272);
+  });
+
+  it("cada columna coincide con el total de la hoja", () => {
+    expect(result.kpiTotals).toEqual(fx.esperado.columnas);
+  });
+
+  it("importes diarios de la hoja", () => {
+    const d3 = result.days.find((x) => x.date === date(3))!.cells;
+    expect(d3.TRUCK_TYPE.amountCents).toBe(286);
+    expect(d3.DELIVERIES.amountCents).toBe(238);
+    expect(d3.TRUCK_CARE.amountCents).toBe(238);
+    expect(d3.APPS.amountCents).toBe(142);
+    expect(d3.TRANSIT.amountCents).toBe(286);
+    expect(d3.ZONE.amountCents).toBe(476);
+    expect(d3.END_OF_DAY.status).toBe("NO_DATA");
+    const d4 = result.days.find((x) => x.date === date(4))!.cells;
+    expect(d4.END_OF_DAY.amountCents).toBe(476);
+    const d29 = result.days.find((x) => x.date === date(29))!;
+    expect(d29.cells.END_OF_DAY.amountCents).toBe(fx.esperado.dia29Cents);
+    expect(d29.totalCents).toBe(-19992);
+  });
 });

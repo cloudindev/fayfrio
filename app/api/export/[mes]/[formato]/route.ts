@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { can, needsTwoFactorSetup } from "@/lib/auth/permissions";
+import { can } from "@/lib/auth/permissions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isValidMonth } from "@/lib/dates";
 import { DomainError } from "@/lib/errors";
@@ -28,7 +28,7 @@ export async function GET(
 ) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
-  if (needsTwoFactorSetup(user) || !can(user, { settlement: ["export"] })) {
+  if (!can(user, { settlement: ["export"] })) {
     return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
   }
   const { mes, formato } = await params;
