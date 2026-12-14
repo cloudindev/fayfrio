@@ -6,7 +6,7 @@ import { admin, twoFactor } from "better-auth/plugins";
 import { ac, roles } from "./roles";
 
 export const auth = betterAuth({
-  database: prismaAdapter({} as never, { provider: "mysql" }),
+  database: prismaAdapter({} as never, { provider: "postgresql" }),
   telemetry: { enabled: false },
   emailAndPassword: { enabled: true, disableSignUp: true },
   rateLimit: { enabled: true, storage: "database" },

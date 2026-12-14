@@ -6,25 +6,25 @@ OptimoRoute (rutas y entregas) y Sesame HR (fichajes), valoración del jefe de t
 bonificación diaria y mensual, con liquidación exportable a PDF y Excel.
 
 Interfaz en español (es-ES), importes en EUR (`1.234,56 €`), zona horaria `Europe/Madrid`.
-Todos los datos y copias se quedan en la UE (OVHcloud).
+Alojamiento: Vercel (funciones en `dub1`, Dublín) + Supabase (PostgreSQL en `eu-west-1`, Irlanda).
 
 ## Stack
 
-| Capa          | Tecnología                                                       |
-| ------------- | ---------------------------------------------------------------- |
-| Framework     | Next.js 15 (App Router, Server Components, Server Actions)       |
-| Lenguaje      | TypeScript estricto (`noUncheckedIndexedAccess`)                 |
-| UI            | Tailwind CSS v4 + shadcn/ui (Radix)                              |
-| Base de datos | MySQL 8 + Prisma 7 (adaptador `@prisma/adapter-mariadb`)         |
-| Autenticación | Better Auth (email + contraseña, roles, 2FA TOTP)                |
-| Validación    | Zod                                                              |
-| Tests         | Vitest (unitarios) + Playwright (E2E, escritorio y móvil 375 px) |
-| Despliegue    | Docker (`output: "standalone"`) + docker-compose                 |
+| Capa          | Tecnología                                                         |
+| ------------- | ------------------------------------------------------------------ |
+| Framework     | Next.js 15 (App Router, Server Components, Server Actions)         |
+| Lenguaje      | TypeScript estricto (`noUncheckedIndexedAccess`)                   |
+| UI            | Tailwind CSS v4 + shadcn/ui (Radix)                                |
+| Base de datos | Supabase PostgreSQL 17 + Prisma 7 (adaptador `@prisma/adapter-pg`) |
+| Autenticación | Better Auth (email + contraseña, roles, 2FA TOTP)                  |
+| Validación    | Zod                                                                |
+| Tests         | Vitest (unitarios) + Playwright (E2E, escritorio y móvil 375 px)   |
+| Despliegue    | Vercel (repo de GitHub `cloudindev/fayfrio`)                       |
 
 ## Requisitos
 
 - Node.js 22 (`.nvmrc`) y pnpm 9 (`corepack enable`)
-- MySQL 8 (local o con Docker)
+- Acceso al proyecto de Supabase (o un PostgreSQL local)
 
 ## Arranque en local
 
@@ -43,34 +43,40 @@ openssl rand -base64 48      # BETTER_AUTH_SECRET y CRON_SECRET
 openssl rand -base64 32      # ENCRYPTION_KEY (exactamente 32 bytes)
 ```
 
-### Base de datos
+### Base de datos (Supabase)
 
-**Opción A: MySQL local.** Crea la base de datos y el usuario, y apunta `DATABASE_URL` a ellos:
+- **Siempre el pooler compartido** `aws-1-eu-west-1.pooler.supabase.com`: el host
+  `db.<ref>.supabase.co` solo tiene IPv6 y Vercel no sale por IPv6.
+- `DATABASE_URL` → modo transacción (puerto **6543**): lo usa la app.
+- `DIRECT_URL` → modo sesión (puerto **5432**): lo usan las migraciones.
+- **TLS verificado**: `pg` trata `sslmode=require` como `verify-full`, así que la app verifica
+  el certificado contra la CA raíz de Supabase incluida en `lib/supabase-ca.ts`
+  (ver `lib/db-config.ts`). Comprueba que su huella SHA-256 coincide con la del `prod-ca-2021.crt`
+  que se descarga en Supabase → Project Settings → Database → SSL.
+- **RLS activado en todas las tablas**, sin políticas. Supabase publica el esquema `public` por su
+  Data API con la clave `anon`; así queda cerrada. Prisma conecta como propietario de las tablas y no
+  se ve afectado. **Cada migración nueva debe activar RLS en las tablas que cree.** Mejor aún:
+  desactiva la Data API en Supabase → Project Settings → Data API, porque la app no la usa.
+- Para crear migraciones sin tocar la BD de producción, usa un proyecto de Supabase de desarrollo o
+  un PostgreSQL local (`prisma migrate dev` necesita crear una BD temporal).
 
-```sql
-CREATE DATABASE fayfrio CHARACTER SET utf8mb4;
-CREATE USER 'fayfrio'@'127.0.0.1' IDENTIFIED BY 'cambia-esto';
-GRANT ALL ON fayfrio.* TO 'fayfrio'@'127.0.0.1';
--- `prisma migrate dev` crea una BD temporal ("shadow") para comparar esquemas:
-GRANT CREATE, ALTER, DROP, REFERENCES ON *.* TO 'fayfrio'@'127.0.0.1';
-```
+## Despliegue en Vercel
 
-**Opción B: Docker.** Levanta MySQL 8.4, aplica migraciones y arranca la app:
-
-```bash
-docker compose up -d --build     # app en http://127.0.0.1:3000
-docker compose up -d db          # solo la BD (para desarrollar con `pnpm dev`)
-```
-
-`DATABASE_URL` lleva `?allowPublicKeyRetrieval=true`: MySQL 8 usa `caching_sha2_password` y, sin
-TLS (red interna de Docker o localhost), el driver necesita pedir la clave pública al servidor.
+1. Importa el repo `cloudindev/fayfrio` en Vercel. Framework: Next.js. La región `dub1` viene en
+   `vercel.json`.
+2. Define las variables de `.env.example` en Project Settings → Environment Variables. `APP_URL` y
+   `BETTER_AUTH_URL` = la URL de producción.
+3. El build ejecuta `pnpm vercel-build` (`scripts/vercel-build.mjs`): en **producción** aplica
+   `prisma migrate deploy` (necesita `DIRECT_URL`) y luego compila. En **previews** no migra.
+4. Vercel no tiene disco persistente: las fotos de incidencias irán a Supabase Storage (compatible
+   con S3, `STORAGE_DRIVER=s3`).
 
 ## Scripts
 
 | Script               | Qué hace                                                         |
 | -------------------- | ---------------------------------------------------------------- |
 | `pnpm dev`           | Servidor de desarrollo (Turbopack)                               |
-| `pnpm build`         | Build de producción (`.next/standalone`)                         |
+| `pnpm build`         | Build de producción                                              |
 | `pnpm lint`          | ESLint sin avisos permitidos                                     |
 | `pnpm typecheck`     | `tsc --noEmit`                                                   |
 | `pnpm test`          | Tests unitarios (Vitest)                                         |
@@ -90,13 +96,14 @@ La primera vez que ejecutes los E2E: `pnpm exec playwright install chromium`.
 app/                    Rutas (App Router). api/auth (Better Auth), api/health (monitorización)
 components/ui/          Componentes shadcn/ui
 lib/env.ts              Variables de entorno validadas con Zod
-lib/db.ts               Cliente Prisma único
+lib/db.ts               Cliente Prisma único (lib/db-config.ts: TLS con la CA de Supabase)
 lib/auth/               Better Auth: servidor, cliente y roles/permisos
 lib/format.ts           Formato es-ES de importes (céntimos → "1.234,56 €") y fechas
 lib/kpi-engine/         Motor de cálculo puro (Fase 1)
 lib/integrations/       Adaptadores OptimoRoute y Sesame (Fase 4)
 lib/generated/          Cliente Prisma generado (no versionado)
 prisma/                 Esquema, migraciones y seed
+scripts/                Build de Vercel
 e2e/                    Tests Playwright
 tests/fixtures/         Datos de referencia (hoja de pagos de ejemplo)
 docs/                   Documentación (pendientes, despliegue)
@@ -108,13 +115,13 @@ docs/                   Documentación (pendientes, despliegue)
 - **Sesiones** en cookies `httpOnly`, `secure` (en producción) y `sameSite=lax`.
 - **CSRF**: Better Auth rechaza peticiones con un `Origin` que no sea `APP_URL`, y Next.js
   comprueba el origen en las Server Actions.
-- **Rate limiting** en BD: 5 intentos/minuto en login y verificación 2FA.
+- **Rate limiting** en BD: 5 intentos/minuto en login y verificación 2FA (por IP; Vercel fija `X-Forwarded-For`).
 - **Cabeceras** (CSP, HSTS, X-Frame-Options, etc.) en `next.config.ts`.
-- **Sin telemetría**: Next.js, Prisma y Better Auth desactivados (`.env.example`, `Dockerfile`).
+- **Sin telemetría** de Next.js, Prisma y Better Auth (ver `.env.example`).
 - **Fuentes locales** (paquete `geist`): sin llamadas a Google Fonts.
 - Los permisos se comprueban siempre en servidor, nunca solo en la interfaz.
 
 ## Monitorización
 
 `GET /api/health` devuelve `200 {"status":"ok","db":"ok"}`, o `503` si la base de datos no responde.
-El contenedor `app` lo usa como `HEALTHCHECK`.
+Úsalo en el monitor de disponibilidad.

@@ -19,10 +19,11 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "vercel-build": "node scripts/vercel-build.mjs"
   },
   "dependencies": {
-    "@prisma/adapter-mariadb": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "better-auth": "^1.7.30",
     "class-variance-authority": "^0.7.1",
@@ -30,6 +31,7 @@
     "geist": "^1.10.0",
     "lucide-react": "^1.91.0",
     "next": "15.5.29",
+    "pg": "^8.23.1",
     "radix-ui": "^1.8.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",
@@ -43,6 +45,7 @@
     "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^5.1.2",

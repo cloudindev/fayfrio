@@ -16,7 +16,7 @@ function createAuth() {
     baseURL: e.BETTER_AUTH_URL,
     secret: e.BETTER_AUTH_SECRET,
     trustedOrigins: [e.APP_URL],
-    database: prismaAdapter(db(), { provider: "mysql" }),
+    database: prismaAdapter(db(), { provider: "postgresql" }),
     // Sin telemetría: ningún dato sale de los servidores de Cloudin.
     telemetry: { enabled: false },
     emailAndPassword: {

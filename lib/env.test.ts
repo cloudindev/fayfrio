@@ -3,7 +3,7 @@ import { parseServerEnv } from "@/lib/env";
 
 const base = {
   APP_URL: "http://localhost:3000",
-  DATABASE_URL: "mysql://u:p@127.0.0.1:3306/fayfrio",
+  DATABASE_URL: "postgresql://u:p@127.0.0.1:5432/fayfrio",
   BETTER_AUTH_SECRET: "x".repeat(32),
   BETTER_AUTH_URL: "http://localhost:3000",
   CRON_SECRET: "y".repeat(32),
@@ -23,9 +23,9 @@ describe("parseServerEnv", () => {
     expect(env.SESAME_API_BASE_URL).toBeUndefined();
   });
 
-  it("rechaza secretos cortos y URLs de BD que no son MySQL", () => {
+  it("rechaza secretos cortos y URLs de BD que no son PostgreSQL", () => {
     expect(() =>
-      parseServerEnv({ ...base, BETTER_AUTH_SECRET: "corto", DATABASE_URL: "postgres://x" }),
+      parseServerEnv({ ...base, BETTER_AUTH_SECRET: "corto", DATABASE_URL: "mysql://x" }),
     ).toThrow(/BETTER_AUTH_SECRET[\s\S]*DATABASE_URL|DATABASE_URL[\s\S]*BETTER_AUTH_SECRET/);
   });
 

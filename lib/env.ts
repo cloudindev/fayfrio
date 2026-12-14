@@ -9,7 +9,15 @@ import { z } from "zod";
 const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_URL: z.url(),
-  DATABASE_URL: z.string().regex(/^mysql:\/\//, "DATABASE_URL debe empezar por mysql://"),
+  /** Pooler de Supabase en modo transacción (puerto 6543). Lo usa la app. */
+  DATABASE_URL: z
+    .string()
+    .regex(/^postgres(ql)?:\/\//, "DATABASE_URL debe empezar por postgresql://"),
+  /** Pooler en modo sesión (puerto 5432). Solo para migraciones. */
+  DIRECT_URL: z
+    .string()
+    .regex(/^postgres(ql)?:\/\//, "DIRECT_URL debe empezar por postgresql://")
+    .optional(),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET debe tener al menos 32 caracteres"),
   BETTER_AUTH_URL: z.url(),
   CRON_SECRET: z.string().min(32, "CRON_SECRET debe tener al menos 32 caracteres"),
