@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { KPI_KEYS, MANUAL_KPI_KEYS} from "./types";
+import type { KPI_KEYS, MANUAL_KPI_KEYS } from "./types";
 import { ADJUSTMENT_TYPES, PALLET_SIZES, ZONES } from "./types";
 
 /**

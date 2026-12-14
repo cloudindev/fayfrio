@@ -131,4 +131,9 @@ ALTER TABLE "account" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "verification" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "twoFactor" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "rateLimit" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "_prisma_migrations" ENABLE ROW LEVEL SECURITY;
+-- La tabla de control de Prisma también queda en `public` (no existe en la BD shadow).
+DO $$ BEGIN
+  IF to_regclass('public._prisma_migrations') IS NOT NULL THEN
+    ALTER TABLE "_prisma_migrations" ENABLE ROW LEVEL SECURITY;
+  END IF;
+END $$;

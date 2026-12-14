@@ -34,6 +34,8 @@ export const ac = createAccessControl(statements);
 export const roles = {
   ADMIN: ac.newRole({
     ...adminAc.statements,
+    // Sin suplantación ni borrado: rompen la trazabilidad de la auditoría.
+    user: ["create", "list", "set-role", "ban", "set-password", "get", "update"],
     config: ["read", "update"],
     driver: ["read", "create", "update"],
     truck: ["read", "create", "update"],

@@ -26,9 +26,18 @@ function createAuth() {
       disableSignUp: true,
       minPasswordLength: 10,
     },
+    user: {
+      additionalFields: {
+        // Chofer vinculado (rol DRIVER). Solo lo asigna un admin desde el servidor.
+        driverId: { type: "string", required: false, input: false },
+      },
+    },
     session: {
       expiresIn: 60 * 60 * 24 * 7, // 7 días
       updateAge: 60 * 60 * 24, // renueva una vez al día
+      // Caché firmada en cookie (5 min) solo para el filtro optimista del middleware.
+      // Las páginas y acciones consultan siempre la BD (disableCookieCache).
+      cookieCache: { enabled: true, maxAge: 5 * 60 },
     },
     rateLimit: {
       enabled: true,

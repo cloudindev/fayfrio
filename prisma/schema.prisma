@@ -1,6 +1,8 @@
-// Esquema de FayFrio KPI.
-// Fase 0: solo tablas de autenticación (Better Auth). El modelo de dominio
-// (choferes, camiones, partes diarios, configuración, liquidaciones...) llega en la Fase 2.
+// Esquema de FayFrio KPI (PostgreSQL / Supabase).
+// - Modelos de autenticación (User, Session, Account, Verification, TwoFactor, RateLimit):
+//   generados por la CLI de Better Auth. Si se regeneran, conservar `driverId` en User.
+// - Modelos de dominio: debajo.
+// Importante: cada migración debe activar RLS en las tablas nuevas (ver README).
 
 generator client {
   provider = "prisma-client"
@@ -27,6 +29,9 @@ model User {
   sessions         Session[]
   accounts         Account[]
   twofactors       TwoFactor[]
+  /// Chofer vinculado (solo usuarios con rol DRIVER).
+  driverId         String?     @unique
+  driver           Driver?     @relation(fields: [driverId], references: [id], onDelete: SetNull)
 
   @@unique([email])
   @@map("user")
@@ -104,4 +109,290 @@ model RateLimit {
 
   @@unique([key])
   @@map("rateLimit")
+}
+
+// ---------------------------------------------------------------------------
+// Dominio
+// ---------------------------------------------------------------------------
+
+enum TransitType {
+  CITY
+  INDUSTRIAL
+}
+
+enum Zone {
+  ORIENTE
+  OCCIDENTE
+}
+
+enum DailyStatus {
+  /// Sin datos sincronizados ni revisión.
+  PENDING
+  /// Rellenado por la sincronización, pendiente de revisar.
+  AUTO_FILLED
+  /// Revisado por el jefe de tráfico.
+  REVIEWED
+  /// Mes cerrado: no se puede modificar.
+  LOCKED
+}
+
+enum ManualKpi {
+  TRUCK_CARE
+  APPS
+  GOODS_INCIDENTS
+  CUSTOMER_INCIDENTS
+  MATERIAL_CARE
+  PERSONAL_APPEARANCE
+}
+
+enum ManualStatus {
+  OK
+  INCIDENT
+}
+
+enum AdjustmentType {
+  GOLPE
+  ROTURA
+  REITERACION
+  INFRACCION_LEVE
+  INFRACCION_GRAVE
+  SUSPENSION
+  REGISTRO_ERRONEO
+  MATERIAL_PENDIENTE
+}
+
+enum PeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum SyncSource {
+  OPTIMOROUTE
+  SESAME
+}
+
+enum SyncStatus {
+  RUNNING
+  SUCCESS
+  PARTIAL
+  ERROR
+  SKIPPED
+}
+
+enum SyncTrigger {
+  CRON
+  MANUAL
+}
+
+model Driver {
+  id                  String              @id @default(cuid())
+  name                String
+  dni                 String?
+  active              Boolean             @default(true)
+  /// ID del chofer en OptimoRoute (driverSerial o driverExternalId).
+  optimorouteDriverId String?             @unique
+  /// UUID del empleado en Sesame HR.
+  sesameEmployeeId    String?             @unique
+  defaultZone         Zone?
+  defaultTransit      TransitType?
+  defaultTruckId      String?
+  defaultTruck        Truck?              @relation("DefaultTruck", fields: [defaultTruckId], references: [id], onDelete: SetNull)
+  user                User?
+  dailyRecords        DailyRecord[]
+  adjustments         MonthlyAdjustment[]
+  settlements         MonthlySettlement[]
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@index([active])
+}
+
+model Truck {
+  id                   String        @id @default(cuid())
+  plate                String        @unique
+  /// Nº de palés: 8 | 10 | 15 | 18 | 19.
+  pallets              Int
+  active               Boolean       @default(true)
+  /// Vehículo en OptimoRoute (vehicleRegistration o vehicleLabel).
+  optimorouteVehicleId String?       @unique
+  dailyRecords         DailyRecord[]
+  defaultFor           Driver[]      @relation("DefaultTruck")
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+}
+
+/// Configuración del motor versionada: cada versión entra en vigor el día 1 de un mes.
+model KpiConfig {
+  id            String   @id @default(cuid())
+  /// Primer día del mes desde el que aplica.
+  effectiveFrom DateTime @unique @db.Date
+  /// KpiConfig del motor (lib/kpi-engine/config.ts), validada con Zod.
+  values        Json
+  note          String?
+  createdById   String?
+  createdAt     DateTime @default(now())
+}
+
+model DailyRecord {
+  id                         String           @id @default(cuid())
+  driverId                   String
+  driver                     Driver           @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  date                       DateTime         @db.Date
+  worked                     Boolean          @default(true)
+  truckId                    String?
+  truck                      Truck?           @relation(fields: [truckId], references: [id], onDelete: SetNull)
+  deliveries                 Int?
+  pendingDeliveries          Int?
+  justifiedPendingDeliveries Int?
+  /// Motivos de las entregas no completadas (OptimoRoute).
+  pendingReasons             String?
+  transitType                TransitType?
+  zone                       Zone?
+  loadingMinutes             Int?
+  platformExcessMinutes      Int?
+  unloadingMinutes           Int?
+  /// Minutos desde las 00:00 (hora de Madrid).
+  plannedEndMinutes          Int?
+  actualEndMinutes           Int?
+  overtimeMinutes            Int?
+  status                     DailyStatus      @default(PENDING)
+  /// Campos corregidos a mano: la sincronización no los pisa.
+  manuallyOverridden         String[]         @default([])
+  notes                      String?
+  syncedAt                   DateTime?
+  reviewedById               String?
+  reviewedAt                 DateTime?
+  manualEntries              ManualKpiEntry[]
+  createdAt                  DateTime         @default(now())
+  updatedAt                  DateTime         @updatedAt
+
+  @@unique([driverId, date])
+  @@index([date])
+}
+
+model ManualKpiEntry {
+  id            String       @id @default(cuid())
+  dailyRecordId String
+  dailyRecord   DailyRecord  @relation(fields: [dailyRecordId], references: [id], onDelete: Cascade)
+  kpi           ManualKpi
+  status        ManualStatus
+  incidents     Int          @default(0)
+  note          String?
+  /// Clave del fichero en el almacenamiento (S3 / disco local).
+  photoKey      String?
+  updatedById   String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([dailyRecordId, kpi])
+}
+
+model MonthlyAdjustment {
+  id          String              @id @default(cuid())
+  driverId    String
+  driver      Driver              @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  /// "YYYY-MM"
+  month       String
+  type        AdjustmentType
+  /// Solo para INFRACCION_LEVE (el resto sale de la configuración).
+  percent     Int?
+  date        DateTime            @db.Date
+  note        String?
+  /// Creado automáticamente (meses siguientes de una sanción).
+  auto        Boolean             @default(false)
+  /// Ajuste que originó este (sanciones de varios meses).
+  sourceId    String?
+  source      MonthlyAdjustment?  @relation("SanctionMonths", fields: [sourceId], references: [id], onDelete: Cascade)
+  derived     MonthlyAdjustment[] @relation("SanctionMonths")
+  /// MATERIAL_PENDIENTE: fecha en que se abonó el deterioro.
+  settledAt   DateTime?           @db.Date
+  createdById String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([driverId, month])
+  @@index([type])
+}
+
+/// Estado del mes. Un mes cerrado es inmutable.
+model MonthlyPeriod {
+  /// "YYYY-MM"
+  month        String       @id
+  status       PeriodStatus @default(OPEN)
+  closedAt     DateTime?
+  closedById   String?
+  reopenedAt   DateTime?
+  reopenedById String?
+  reopenReason String?
+  updatedAt    DateTime     @updatedAt
+}
+
+/// Liquidación de un chofer en un mes cerrado: copia congelada del desglose.
+model MonthlySettlement {
+  id         String   @id @default(cuid())
+  driverId   String
+  driver     Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  month      String
+  /// MonthBreakdown del motor en el momento del cierre.
+  snapshot   Json
+  totalCents Int
+  configId   String?
+  closedById String?
+  closedAt   DateTime @default(now())
+
+  @@unique([driverId, month])
+  @@index([month])
+}
+
+model SyncRun {
+  id              String      @id @default(cuid())
+  source          SyncSource
+  date            DateTime    @db.Date
+  status          SyncStatus
+  trigger         SyncTrigger
+  recordsAffected Int         @default(0)
+  warnings        Json?
+  error           String?
+  triggeredById   String?
+  startedAt       DateTime    @default(now())
+  finishedAt      DateTime?
+
+  @@index([date])
+  @@index([startedAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId    String?
+  userEmail String?
+  /// p. ej. "daily.update", "config.create", "month.close"
+  action    String
+  entity    String
+  entityId  String?
+  field     String?
+  before    Json?
+  after     Json?
+  reason    String?
+  ip        String?
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+/// Claves de API de integraciones, cifradas (AES-256-GCM con ENCRYPTION_KEY).
+model IntegrationCredential {
+  provider    SyncSource @id
+  ciphertext  String
+  /// Últimos 4 caracteres, para mostrar la clave enmascarada.
+  last4       String
+  updatedById String?
+  updatedAt   DateTime   @updatedAt
+}
+
+model AppSetting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
 }

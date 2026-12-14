@@ -12,5 +12,15 @@ export default defineConfig({
     path: "prisma/migrations",
     seed: "tsx prisma/seed.ts",
   },
-  ...(migrationUrl ? { datasource: { url: migrationUrl } } : {}),
+  ...(migrationUrl
+    ? {
+        datasource: {
+          url: migrationUrl,
+          // Solo en desarrollo, para `prisma migrate dev` / `migrate diff` (BD temporal).
+          ...(process.env.SHADOW_DATABASE_URL
+            ? { shadowDatabaseUrl: process.env.SHADOW_DATABASE_URL }
+            : {}),
+        },
+      }
+    : {}),
 });

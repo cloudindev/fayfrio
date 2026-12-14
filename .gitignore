@@ -56,3 +56,9 @@ next-env.d.ts
 
 # backups locales
 /backups/
+
+# PostgreSQL local (embedded-postgres)
+/.data/
+
+# credenciales generadas por el seed
+/.credenciales*.txt
