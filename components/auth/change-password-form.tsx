@@ -6,8 +6,8 @@ import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth/client";
 
 export function ChangePasswordForm() {
@@ -57,20 +57,18 @@ export function ChangePasswordForm() {
           )}
           <div className="space-y-2">
             <Label htmlFor="currentPassword">Actual</Label>
-            <Input
+            <PasswordInput
               id="currentPassword"
               name="currentPassword"
-              type="password"
               required
               autoComplete="current-password"
             />
           </div>
           <div className="space-y-2">
             <Label htmlFor="newPassword">Nueva</Label>
-            <Input
+            <PasswordInput
               id="newPassword"
               name="newPassword"
-              type="password"
               required
               minLength={10}
               autoComplete="new-password"
@@ -78,10 +76,9 @@ export function ChangePasswordForm() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="confirm">Repite la nueva</Label>
-            <Input
+            <PasswordInput
               id="confirm"
               name="confirm"
-              type="password"
               required
               minLength={10}
               autoComplete="new-password"
