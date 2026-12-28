@@ -24,3 +24,14 @@ test("las API protegidas responden 401 sin sesión", async ({ request }) => {
     expect(res.status(), path).toBe(401);
   }
 });
+
+test("en el login, el ojo muestra y oculta la contraseña", async ({ page }) => {
+  await page.goto("/login");
+  const password = page.getByLabel("Contraseña", { exact: true });
+  await password.fill("secreto");
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Mostrar contraseña" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Ocultar contraseña" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+});
