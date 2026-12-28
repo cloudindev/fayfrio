@@ -1,4 +1,11 @@
-import { AlertTriangle, CalendarOff, ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarOff,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardPen,
+  Lock,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/app/empty-state";
@@ -8,7 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/session";
-import { currentMonth, dayLabel, isValidMonth, monthLabel } from "@/lib/dates";
+import { currentMonth, dayLabel, isValidMonth, monthLabel, todayInMadrid } from "@/lib/dates";
 import { DomainError } from "@/lib/errors";
 import { upperFirst } from "@/lib/format";
 import { addMonths } from "@/lib/kpi-engine/calendar";
@@ -28,7 +35,7 @@ export default async function MyMonthPage({
   searchParams: Promise<{ mes?: string }>;
 }) {
   const user = await requireUser();
-  const { driverPortalEnabled } = await getFeatureFlags();
+  const { driverPortalEnabled, driverSelfReportEnabled } = await getFeatureFlags();
   if (!driverPortalEnabled) {
     return (
       <EmptyState
@@ -65,8 +72,16 @@ export default async function MyMonthPage({
 
   const prev = addMonths(month, -1);
   const next = addMonths(month, 1);
+  const canSelfReport = driverSelfReportEnabled;
   return (
     <>
+      {canSelfReport && (
+        <Button asChild size="xl" className="mb-4 w-full sm:w-auto">
+          <Link href={`/mi-mes/parte/${todayInMadrid()}`}>
+            <ClipboardPen aria-hidden /> Rellenar mi parte de hoy
+          </Link>
+        </Button>
+      )}
       <div className="mb-4 flex items-center justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold">{upperFirst(monthLabel(month))}</h1>
@@ -142,6 +157,15 @@ export default async function MyMonthPage({
                               <Money cents={d.totalCents} signed className="font-medium" />
                             </span>
                           </summary>
+                          {canSelfReport && (
+                            <Link
+                              href={`/mi-mes/parte/${d.date}`}
+                              className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+                            >
+                              <ClipboardPen className="size-4" aria-hidden /> Ver o rellenar el
+                              parte
+                            </Link>
+                          )}
                           <ul className="mt-2 space-y-1 text-sm">
                             {KPI_KEYS.filter((k) => d.cells[k].status !== "DISABLED").map((k) => (
                               <li key={k} className="flex justify-between gap-3">

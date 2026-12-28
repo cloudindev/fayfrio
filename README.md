@@ -79,7 +79,7 @@ Madrid; GitHub Actions ejecuta la CI y la copia de seguridad nocturna cifrada.
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Administrador   | Todo: importes y reglas (versionados), choferes, camiones, usuarios, integraciones, ajustes, cierre y reapertura de meses, exportación, auditoría |
 | Jefe de tráfico | Panel del día, partes diarios (KPIs manuales, correcciones con motivo, fotos), hojas mensuales, liquidaciones (lectura), sincronizar              |
-| Chofer          | «Mi mes» (solo su propio mes, en lectura), si el administrador lo activa                                                                          |
+| Chofer          | «Mi mes» (solo su propio mes) y, si el administrador lo activa, rellenar su propio parte hasta que la oficina lo revise                           |
 
 - **Hoy**: estado de cada chofer (completo, por revisar, incidencias, sin sincronizar).
 - **Parte diario**: datos automáticos editables con motivo (la sincronización ya no los pisa),

@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { expectToast, login } from "./support/auth";
+import { expectToast, login, switchOn } from "./support/auth";
 import { ADMIN_STATE, E2E_PASSWORD, USERS, previousMonth } from "./support/env";
 
 test.use({ storageState: ADMIN_STATE });
@@ -58,7 +58,7 @@ test("el administrador cambia un importe sin tocar código y el chofer ve su mes
   baseURL,
 }) => {
   await page.goto("/configuracion/opciones");
-  await page.getByLabel("Vista «Mi mes» para choferes").click();
+  await switchOn(page, "Vista «Mi mes» para choferes");
   await page.getByRole("button", { name: "Guardar" }).click();
   await expectToast(page, /Opciones guardadas/);
 

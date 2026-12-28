@@ -31,7 +31,7 @@ export default async function TodayPage({
 
   const counts = rows.reduce<Record<DriverDayStatus, number>>(
     (acc, r) => ({ ...acc, [r.status]: acc[r.status] + 1 }),
-    { COMPLETE: 0, TO_REVIEW: 0, INCIDENTS: 0, NO_SYNC: 0, NOT_WORKED: 0 },
+    { COMPLETE: 0, SELF_REPORTED: 0, TO_REVIEW: 0, INCIDENTS: 0, NO_SYNC: 0, NOT_WORKED: 0 },
   );
   const unmapped = rows.filter((r) => r.unmapped.length > 0);
 
@@ -116,6 +116,9 @@ export default async function TodayPage({
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {[
+                      r.selfReported &&
+                        r.status !== "SELF_REPORTED" &&
+                        "Rellenado por el chofer, sin revisar",
                       r.truckPlate && `Camión ${r.truckPlate}`,
                       r.deliveries !== null && `${r.deliveries} entregas`,
                       r.incidents > 0 && `${r.incidents} incidencia(s)`,

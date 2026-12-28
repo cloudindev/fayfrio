@@ -12,12 +12,14 @@ import {
   Plus,
   RefreshCw,
   TableProperties,
+  UserCheck,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
+import { saveOwnDailyReportAction } from "@/app/(driver)/mi-mes/actions";
 import { saveDailyReportAction } from "@/app/(staff)/partes/actions";
 import { Money } from "@/components/app/money";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -93,6 +95,12 @@ interface Props {
   readOnly: boolean;
   closed: boolean;
   photosEnabled: boolean;
+  /** "driver": el chofer rellena su propio parte desde «Mi mes». */
+  mode?: "staff" | "driver";
+  /** El último en guardar el parte fue el propio chofer (pendiente de revisar). */
+  selfReported?: boolean;
+  /** Motivo por el que el parte es de solo lectura (se muestra como aviso). */
+  lockedNotice?: string | null;
 }
 
 function shiftDate(date: string, days: number) {
@@ -109,6 +117,11 @@ const toInt = (value: string): number | null => {
 
 export function DailyReportForm(props: Props) {
   const { driver, date, initial, trucks, config, divisor, synced, readOnly } = props;
+  const asDriver = props.mode === "driver";
+  const dayHref = (d: string) => (asDriver ? `/mi-mes/parte/${d}` : `/partes/${driver.id}/${d}`);
+  const monthHref = asDriver
+    ? `/mi-mes?mes=${date.slice(0, 7)}`
+    : `/choferes/${driver.id}/${date.slice(0, 7)}`;
   const router = useRouter();
   const [values, setValues] = useState<DailyFormValues>(initial);
   const [reason, setReason] = useState("");
@@ -186,7 +199,8 @@ export function DailyReportForm(props: Props) {
     setFieldErrors({});
     setFormError(null);
     startTransition(async () => {
-      const result = await saveDailyReportAction({
+      const save = asDriver ? saveOwnDailyReportAction : saveDailyReportAction;
+      const result = await save({
         driverId: driver.id,
         date,
         ...Object.fromEntries(AUTO_FIELDS.map((f) => [f, values[f]])),
@@ -231,7 +245,14 @@ export function DailyReportForm(props: Props) {
                 <RefreshCw className="size-3" aria-hidden /> Datos sincronizados
               </Badge>
             )}
-            {props.status === "REVIEWED" && <Badge className="bg-emerald-600">Revisado</Badge>}
+            {props.selfReported ? (
+              <Badge variant="outline" className="gap-1 border-sky-200 bg-sky-50 text-sky-800">
+                <UserCheck className="size-3" aria-hidden />
+                {asDriver ? "Rellenado por ti, pendiente de revisar" : "Autoevaluado por el chofer"}
+              </Badge>
+            ) : (
+              props.status === "REVIEWED" && <Badge className="bg-emerald-600">Revisado</Badge>
+            )}
             {props.closed && (
               <Badge variant="secondary" className="gap-1">
                 <Lock className="size-3" aria-hidden /> Mes cerrado
@@ -241,7 +262,7 @@ export function DailyReportForm(props: Props) {
         </div>
         <div className="flex items-center gap-1">
           <Button asChild variant="outline" size="icon-lg" aria-label="Día anterior">
-            <Link href={`/partes/${driver.id}/${shiftDate(date, -1)}`}>
+            <Link href={dayHref(shiftDate(date, -1))}>
               <ChevronLeft aria-hidden />
             </Link>
           </Button>
@@ -252,13 +273,13 @@ export function DailyReportForm(props: Props) {
             aria-label="Día siguiente"
             aria-disabled={date >= props.today}
           >
-            <Link href={date >= props.today ? "#" : `/partes/${driver.id}/${shiftDate(date, 1)}`}>
+            <Link href={date >= props.today ? "#" : dayHref(shiftDate(date, 1))}>
               <ChevronRight aria-hidden />
             </Link>
           </Button>
           <Button asChild variant="outline" size="lg">
-            <Link href={`/choferes/${driver.id}/${date.slice(0, 7)}`}>
-              <TableProperties aria-hidden /> Hoja del mes
+            <Link href={monthHref}>
+              <TableProperties aria-hidden /> {asDriver ? "Mi mes" : "Hoja del mes"}
             </Link>
           </Button>
         </div>
@@ -271,6 +292,13 @@ export function DailyReportForm(props: Props) {
           <AlertDescription>
             Este parte forma parte de una liquidación cerrada y no se puede modificar.
           </AlertDescription>
+        </Alert>
+      )}
+      {props.lockedNotice && !props.closed && (
+        <Alert className="mb-4">
+          <Lock aria-hidden />
+          <AlertTitle>Parte revisado</AlertTitle>
+          <AlertDescription>{props.lockedNotice}</AlertDescription>
         </Alert>
       )}
       {formError && (

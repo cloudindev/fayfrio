@@ -5,11 +5,12 @@ import { monthOf } from "@/lib/kpi-engine/calendar";
 import { dayDivisor } from "@/lib/kpi-engine/calendar";
 import { computeDay } from "@/lib/kpi-engine/day";
 import { MANUAL_KPI_KEYS } from "@/lib/kpi-engine/types";
-import { dailyInclude, recordToDayInput } from "@/lib/server/daily";
+import { dailyInclude, isSelfReported, recordToDayInput } from "@/lib/server/daily";
 import { getConfigForMonth } from "@/lib/server/kpi-config";
 import { isMonthClosed } from "@/lib/server/periods";
 
-export type DriverDayStatus = "COMPLETE" | "TO_REVIEW" | "INCIDENTS" | "NO_SYNC" | "NOT_WORKED";
+export type DriverDayStatus =
+  "COMPLETE" | "SELF_REPORTED" | "TO_REVIEW" | "INCIDENTS" | "NO_SYNC" | "NOT_WORKED";
 
 export interface DriverDayRow {
   driverId: string;
@@ -22,12 +23,18 @@ export interface DriverDayRow {
   deliveries: number | null;
   unmapped: Array<"OptimoRoute" | "Sesame">;
   manuallyOverridden: number;
+  /** Lo guardó el propio chofer y la oficina aún no lo ha revisado. */
+  selfReported: boolean;
 }
 
 export async function getDayOverview(date: string) {
   const month = monthOf(date);
   const [drivers, records, closed, config, lastSync] = await Promise.all([
-    db().driver.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
+    db().driver.findMany({
+      where: { active: true },
+      orderBy: { name: "asc" },
+      include: { user: { select: { id: true } } },
+    }),
     db().dailyRecord.findMany({ where: { date: isoToDbDate(date) }, include: dailyInclude }),
     isMonthClosed(month),
     getConfigForMonth(month).catch(() => null),
@@ -53,6 +60,7 @@ export async function getDayOverview(date: string) {
         deliveries: null,
         unmapped,
         manuallyOverridden: 0,
+        selfReported: false,
       };
     }
     const manualIncidents = record.manualEntries
@@ -64,13 +72,19 @@ export async function getDayOverview(date: string) {
     );
     const incidents = manualIncidents + unjustified;
     const pendingManual = record.worked ? MANUAL_KPI_KEYS.length - record.manualEntries.length : 0;
-    const status: DriverDayStatus = !record.worked
-      ? "NOT_WORKED"
-      : incidents > 0
+    // Lo ha rellenado el propio chofer: la oficina tiene que revisarlo (salvo si hay incidencias,
+    // que se muestran primero).
+    const selfReported = isSelfReported(record, d.user?.id);
+    const status: DriverDayStatus =
+      record.worked && incidents > 0
         ? "INCIDENTS"
-        : pendingManual > 0
-          ? "TO_REVIEW"
-          : "COMPLETE";
+        : selfReported
+          ? "SELF_REPORTED"
+          : !record.worked
+            ? "NOT_WORKED"
+            : pendingManual > 0
+              ? "TO_REVIEW"
+              : "COMPLETE";
     const totalCents =
       config && divisor
         ? computeDay(recordToDayInput(record), config.values, divisor).totalCents
@@ -86,6 +100,7 @@ export async function getDayOverview(date: string) {
       deliveries: record.deliveries,
       unmapped,
       manuallyOverridden: record.manuallyOverridden.length,
+      selfReported,
     };
   });
   return { rows, closed, hasConfig: config !== null, lastSync };

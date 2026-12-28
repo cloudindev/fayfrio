@@ -4,6 +4,10 @@ import type { DriverDayStatus } from "@/lib/server/today";
 
 export const DAY_STATUS: Record<DriverDayStatus, { label: string; className: string }> = {
   COMPLETE: { label: "Completo", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  SELF_REPORTED: {
+    label: "Autoevaluado por el chofer",
+    className: "bg-sky-50 text-sky-800 border-sky-200",
+  },
   TO_REVIEW: {
     label: "Pendiente de valorar",
     className: "bg-amber-50 text-amber-900 border-amber-200",

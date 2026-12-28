@@ -26,7 +26,8 @@ export const statements = {
   settlement: ["read", "close", "reopen", "export"],
   sync: ["read", "run"],
   audit: ["read", "export"],
-  ownData: ["read"],
+  /** Datos propios del chofer: consultar su mes y rellenar su propio parte. */
+  ownData: ["read", "update"],
 } as const;
 
 export const ac = createAccessControl(statements);
@@ -56,7 +57,8 @@ export const roles = {
     sync: ["read", "run"],
   }),
   DRIVER: ac.newRole({
-    ownData: ["read"],
+    // El parte propio solo se puede editar si está activada la autoevaluación (Opciones).
+    ownData: ["read", "update"],
   }),
 } satisfies Record<Role, unknown>;
 

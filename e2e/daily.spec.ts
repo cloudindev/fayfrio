@@ -7,8 +7,9 @@ test("el jefe de tráfico rellena el parte del día desde el panel", async ({ pa
   await expect(page).toHaveURL(/\/hoy/);
   await expect(page.getByRole("heading", { name: "Panel del día" })).toBeVisible();
 
-  // Hoy no hay partes en el seed: abrimos el del primer chofer (en móvil y escritorio, uno distinto).
-  const index = test.info().project.name === "mobile" ? 1 : 0;
+  // Hoy no hay partes en el seed: abrimos uno distinto en móvil y escritorio. El primer chofer
+  // (Chofer Ejemplo 1) queda libre para el E2E de autoevaluación del chofer.
+  const index = test.info().project.name === "mobile" ? 2 : 1;
   await page.locator(`a[href^="/partes/"][href$="/${todayMadrid()}"]`).nth(index).click();
   await expect(page).toHaveURL(/\/partes\//);
 

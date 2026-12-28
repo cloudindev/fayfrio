@@ -6,12 +6,18 @@ import { type Actor, audit } from "@/lib/server/audit";
 export const featureFlagsSchema = z.object({
   /** Vista "Mi mes" para choferes (solo lectura, desde el móvil). */
   driverPortalEnabled: z.boolean(),
+  /** El chofer rellena su propio parte (hasta que lo revise la oficina). Requiere la vista. */
+  driverSelfReportEnabled: z.boolean(),
   /** Minutos de servicio que se suman a la última entrega para estimar el fin planificado. */
   plannedEndServiceMinutes: z.number().int().min(0).max(240),
 });
 export type FeatureFlags = z.infer<typeof featureFlagsSchema>;
 
-const DEFAULT_FLAGS: FeatureFlags = { driverPortalEnabled: false, plannedEndServiceMinutes: 15 };
+const DEFAULT_FLAGS: FeatureFlags = {
+  driverPortalEnabled: false,
+  driverSelfReportEnabled: false,
+  plannedEndServiceMinutes: 15,
+};
 const KEY = "features";
 
 export async function getFeatureFlags(): Promise<FeatureFlags> {

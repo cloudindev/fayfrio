@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { authorize } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
+import { getCurrentUser } from "@/lib/auth/session";
 import { todayInMadrid } from "@/lib/dates";
-import { ForbiddenError } from "@/lib/errors";
 import { MAX_PHOTO_BYTES, getStorage, newPhotoKey, sniffImage } from "@/lib/storage";
 import { isSameOrigin } from "@/lib/server/request";
+import { getFeatureFlags } from "@/lib/server/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -11,13 +12,15 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   if (!isSameOrigin(request))
     return NextResponse.json({ error: "Origen no permitido" }, { status: 403 });
-  try {
-    await authorize({ dailyRecord: ["update"] });
-  } catch (e) {
-    if (e instanceof ForbiddenError)
-      return NextResponse.json({ error: e.message }, { status: 403 });
-    throw e;
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+  // Oficina, o chofer vinculado con la autoevaluación activada (sube fotos a su propio parte).
+  let allowed = can(user, { dailyRecord: ["update"] });
+  if (!allowed && user.role === "DRIVER" && user.driverId && can(user, { ownData: ["update"] })) {
+    const flags = await getFeatureFlags();
+    allowed = flags.driverPortalEnabled && flags.driverSelfReportEnabled;
   }
+  if (!allowed) return NextResponse.json({ error: "Sin permiso" }, { status: 403 });
   const storage = getStorage();
   if (!storage) {
     return NextResponse.json(

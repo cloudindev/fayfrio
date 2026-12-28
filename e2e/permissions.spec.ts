@@ -24,8 +24,6 @@ test("el jefe de tráfico no puede cerrar meses ni tocar la configuración", asy
 test("un chofer solo ve su propio mes", async ({ page }) => {
   await login(page, USERS.driver, E2E_PASSWORD);
   await expect(page).toHaveURL(/\/mi-mes/);
-  // La vista está desactivada por defecto.
-  await expect(page.getByText("Todavía no disponible")).toBeVisible();
 
   for (const path of ["/hoy", "/choferes", "/liquidaciones"]) {
     await page.goto(path);

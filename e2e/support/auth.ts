@@ -20,6 +20,13 @@ export async function freshTotp(secret: string): Promise<string> {
   return code;
 }
 
+/** Deja un interruptor (Switch) activado, esté como esté. */
+export async function switchOn(page: Page, label: string) {
+  const sw = page.getByLabel(label);
+  if ((await sw.getAttribute("aria-checked")) !== "true") await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+}
+
 export async function expectToast(page: Page, text: string | RegExp) {
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: text }).first()).toBeVisible();
 }

@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 
 interface Flags {
   driverPortalEnabled: boolean;
+  driverSelfReportEnabled: boolean;
   plannedEndServiceMinutes: number;
 }
 
@@ -32,8 +33,23 @@ export function FlagsForm({ initial, readOnly }: { initial: Flags; readOnly: boo
           <div>
             <Label htmlFor="flag-portal">Vista «Mi mes» para choferes</Label>
             <p className="text-sm text-muted-foreground">
-              Cada chofer ve su hoja del mes y su liquidación (solo lectura) desde el móvil.
-              Desactivado hasta que FayFrio lo apruebe.
+              Cada chofer ve su hoja del mes y su liquidación desde el móvil.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-3">
+          <Switch
+            id="flag-self-report"
+            disabled={readOnly || !v.driverPortalEnabled}
+            checked={v.driverPortalEnabled && v.driverSelfReportEnabled}
+            onCheckedChange={(c) => setV({ ...v, driverSelfReportEnabled: c })}
+          />
+          <div>
+            <Label htmlFor="flag-self-report">Los choferes rellenan su propio parte</Label>
+            <p className="text-sm text-muted-foreground">
+              Desde «Mi mes», cada chofer puede rellenar y valorar su parte diario (solo el suyo y
+              hasta el día de hoy). Cuando el jefe de tráfico o un administrador lo revisa y guarda,
+              el chofer ya no puede modificarlo. Requiere la vista «Mi mes».
             </p>
           </div>
         </div>
